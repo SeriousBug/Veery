@@ -22,6 +22,8 @@ static Go binary with the web UI embedded (distroless/static base).
 - `internal/api/`: shared request/response types (`types.go`). **Source of truth for TS types.**
 - `internal/server/`: HTTP handlers, routing (`server.go`), auth middleware (`middleware.go`,
   `requireAuth`/`requireAdmin`), auth handlers (`auth_handlers.go`).
+  `status_handlers.go` serves `GET /api/status`, a read-only report opened by its own key, see
+  `docs/status.md`.
 - `internal/auth/`: WebAuthn, invites, sessions, users.
 - `internal/oidc/`: OIDC relying party. Provider-agnostic (pocket-id, Keycloak, ...); discovers the
   provider, runs the authorization-code + PKCE flow, verifies the ID token, and returns the claims

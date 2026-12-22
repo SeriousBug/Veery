@@ -58,6 +58,7 @@ snapshot. The "Bring back up" button recreates a stack from its stored snapshot.
 | `VEERY_DB`     | `/data/veery.db`        | SQLite database path (persist this volume).                                                                    |
 | `HOST_PROC`    | (unset)                 | Set to `/host/proc` when running in a container, so host metrics are read from the mounted host `/proc`.        |
 | `HOST_SYS`     | (unset)                 | Set to `/host/sys` likewise for host `/sys`.                                                                   |
+| `VEERY_STATUS_KEY_SHA256` | (unset)       | SHA-256 of a key that opens the read-only [status endpoint](docs/status.md). Unset leaves it off. |
 | `VEERY_NOTIFY_URLS` | (unset)            | Where to send notifications, as whitespace-separated [Shoutrrr](https://containrrr.dev/shoutrrr/v0.8/services/overview/) URLs. Setting this makes notifications read-only in the UI. |
 | `VEERY_NOTIFY_EVENTS` | (unset)          | Which events to send, comma-separated: `container_status`, `update_applied`, `update_available`, `auth`. Unset means all of them. Only read when `VEERY_NOTIFY_URLS` is set. |
 | `VEERY_OIDC_ISSUER` | (unset)            | Issuer URL of an OpenID Connect provider. Set with `VEERY_OIDC_CLIENT_ID` to enable SSO. See [docs/oidc.md](docs/oidc.md). |

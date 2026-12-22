@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"sync/atomic"
 
 	"github.com/SeriousBug/Veery/internal/api"
 	"github.com/SeriousBug/Veery/internal/auth"
@@ -24,6 +25,9 @@ type Config struct {
 	RPID   string
 	Origin string
 	Secure bool
+	// StatusKeyHash is the SHA-256 of the key that opens GET /api/status. Empty
+	// leaves the endpoint off.
+	StatusKeyHash []byte
 }
 
 // Server holds shared dependencies for handlers.
@@ -39,6 +43,8 @@ type Server struct {
 	raid  *raidwatch.Watcher
 	oidc  *oidc.Manager
 	csrf  *http.CrossOriginProtection
+	// latest is the newest metrics snapshot, for the status endpoint.
+	latest atomic.Pointer[api.MetricsSnapshot]
 }
 
 // SetDocker attaches the Docker manager used by container/stack handlers. It is
@@ -160,6 +166,9 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/notifications", s.requireAdmin(s.handleGetNotifications))
 	s.mux.HandleFunc("PUT /api/notifications", s.requireAdmin(s.handlePutNotifications))
 	s.mux.HandleFunc("POST /api/notifications/test", s.requireAdmin(s.handleTestNotification))
+
+	// Read-only host status for outside monitoring, opened by a key of its own.
+	s.mux.HandleFunc("GET /api/status", s.requireStatusKey(s.handleStatus))
 
 	// Live push.
 	s.mux.HandleFunc("GET /ws", s.handleWS)
