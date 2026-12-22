@@ -83,10 +83,16 @@ func main() {
 		log.Printf("no users yet, enroll the first admin passkey here:\n\n    %s\n", url)
 	}
 
+	statusKeyHash, err := server.ParseStatusKeyHash(os.Getenv("VEERY_STATUS_KEY_SHA256"))
+	if err != nil {
+		log.Fatalf("VEERY_STATUS_KEY_SHA256: %v", err)
+	}
+
 	srv := server.New(st, authMgr, server.Config{
-		RPID:   rpID,
-		Origin: origin,
-		Secure: strings.HasPrefix(origin, "https://"),
+		RPID:          rpID,
+		Origin:        origin,
+		Secure:        strings.HasPrefix(origin, "https://"),
+		StatusKeyHash: statusKeyHash,
 	})
 
 	// External OIDC login is optional and additive: passkeys keep working either
@@ -123,7 +129,7 @@ func main() {
 		dkr.Recover(ctx)
 		dkr.Reconcile(ctx)
 		go pollStacks(ctx, dkr, st)
-		go pollMetrics(ctx, dkr, srv.Hub(), st)
+		go pollMetrics(ctx, dkr, srv, st)
 		go dkr.AutoUpdatePoller(ctx)
 		go dkr.UpdateCheckPoller(ctx)
 	}
@@ -213,7 +219,7 @@ func pollStacks(ctx context.Context, dkr *docker.Manager, st *store.Store) {
 
 // pollMetrics builds a host+container metrics snapshot on an interval and
 // broadcasts it over the WS.
-func pollMetrics(ctx context.Context, dkr *docker.Manager, hub *server.Hub, st *store.Store) {
+func pollMetrics(ctx context.Context, dkr *docker.Manager, srv *server.Server, st *store.Store) {
 	col := metrics.New()
 	peaks, err := st.LoadDiskPeaks()
 	if err != nil {
@@ -263,7 +269,8 @@ func pollMetrics(ctx context.Context, dkr *docker.Manager, hub *server.Hub, st *
 			log.Printf("metrics: container stats: %v", err)
 		}
 		snap := api.MetricsSnapshot{Host: host, Containers: containers, At: time.Now().Unix()}
-		hub.Broadcast(api.WSMessage{Type: api.WSTypeMetrics, Metrics: &snap})
+		srv.SetLatestMetrics(snap)
+		srv.Hub().Broadcast(api.WSMessage{Type: api.WSTypeMetrics, Metrics: &snap})
 	}
 }
 
